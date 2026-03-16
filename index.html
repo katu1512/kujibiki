@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ワクワクくじ引き 1-40</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 300px;
+        }
+        h1 { color: #ff6b6b; margin-bottom: 1.5rem; }
+        #result {
+            font-size: 5rem;
+            font-weight: bold;
+            color: #333;
+            margin: 1rem 0;
+            height: 120px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        button {
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+        button:hover { background-color: #ff5252; }
+        button:active { transform: scale(0.95); }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>くじ引き</h1>
+    <div id="result">?</div>
+    <button id="drawBtn" onclick="startLottery()">抽選する！</button>
+</div>
+
+<script>
+    const resultDiv = document.getElementById('result');
+    const drawBtn = document.getElementById('drawBtn');
+    
+    // Web Audio APIのコンテキスト作成
+    let audioCtx = null;
+
+    function playBGM() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        const duration = 2.0; // 抽選時間
+        const startTime = audioCtx.currentTime;
+        
+        // 明るいメロディ（ド・レ・ミ・ソ・ラ）をランダムに鳴らす
+        const notes = [523.25, 587.33, 659.25, 783.99, 880.00]; 
+        
+        for (let i = 0; i < 15; i++) {
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            
+            osc.type = 'triangle'; // 柔らかく明るい音
+            osc.frequency.setValueAtTime(notes[Math.floor(Math.random() * notes.length)], startTime + i * 0.12);
+            
+            gain.gain.setValueAtTime(0.1, startTime + i * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + i * 0.12 + 0.1);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start(startTime + i * 0.12);
+            osc.stop(startTime + i * 0.12 + 0.1);
+        }
+
+        // 決定時のファンファーレ音
+        setTimeout(() => {
+            playFinishSound();
+        }, 1800);
+    }
+
+    function playFinishSound() {
+        const now = audioCtx.currentTime;
+        [659.25, 783.99, 1046.50].forEach((freq, i) => {
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.frequency.setValueAtTime(freq, now + i * 0.1);
+            gain.gain.setValueAtTime(0.1, now + i * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.3);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.1);
+            osc.stop(now + i * 0.1 + 0.3);
+        });
+    }
+
+    function startLottery() {
+        drawBtn.disabled = true;
+        playBGM();
+        
+        let counter = 0;
+        const interval = setInterval(() => {
+            const randomNum = Math.floor(Math.random() * 40) + 1;
+            resultDiv.innerText = randomNum;
+            counter++;
+            
+            if (counter > 20) {
+                clearInterval(interval);
+                const finalNum = Math.floor(Math.random() * 40) + 1;
+                resultDiv.innerText = finalNum;
+                resultDiv.style.color = '#ff6b6b';
+                
+                // 少し震えるアニメーション
+                resultDiv.animate([
+                    { transform: 'scale(1)' },
+                    { transform: 'scale(1.2)' },
+                    { transform: 'scale(1)' }
+                ], { duration: 300 });
+
+                setTimeout(() => {
+                    drawBtn.disabled = false;
+                    resultDiv.style.color = '#333';
+                }, 1000);
+            }
+        }, 80);
+    }
+</script>
+
+</body>
+</html>
